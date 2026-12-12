@@ -1,0 +1,28 @@
+# Compiled binaries & build outputs
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+bin/
+dist/
+
+# Live-reload (air) temporary folder
+tmp/
+
+# Test & coverage outputs
+*.test
+*.out
+coverage.*
+
+# Environment & secrets
+.env
+.env.*
+
+# IDE & OS files
+.vscode/
+.idea/
+.DS_Store
+
+# (Optional) ข้อมูลจากการทดสอบใน lab นี้
+todo.json
