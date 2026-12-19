@@ -1,0 +1,12 @@
+services:
+  k6:
+    image: grafana/k6:latest
+    container_name: flash-k6
+    profiles: ["test"]
+    network_mode: host
+    volumes:
+      - ./scripts:/scripts:ro
+    environment:
+      BASE_URL: http://localhost:8083
+      SKU: NIKE-GX2-AG-42
+    command: ["run", "/scripts/flash_sale.ts"]

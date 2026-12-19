@@ -14,7 +14,7 @@ http:
     data: |-
       {
         "sku": "NIKE-GX2-AG-42",
-        "qty": 5
+        "qty": 10
       }
   auth: inherit
 
