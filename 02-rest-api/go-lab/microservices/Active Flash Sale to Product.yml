@@ -1,0 +1,28 @@
+info:
+  name: Active Flash Sale to Product
+  type: http
+  seq: 1
+
+http:
+  method: PATCH
+  url: http://localhost:8081/api/v1/products/NIKE-GX2-AG-42/flash-sale
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+          "active": true,
+          "sale_price": 4990,
+          "start_at": "2026-12-20T12:00:00Z",
+          "end_at": "2026-12-20T13:00:00Z"
+        }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

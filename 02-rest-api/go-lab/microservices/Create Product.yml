@@ -1,0 +1,33 @@
+info:
+  name: Create Product
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: http://localhost:8081/api/v1/products
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "sku": "NIKE-GX2-AG-42",
+        "name": "Nike Phantom GX 2 Elite AG",
+        "category": "football_boots",
+        "price": 8500,
+        "attributes": {
+          "size_eu": 42,
+          "soleplate": "AG",
+          "fit": "wide"
+        }
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
