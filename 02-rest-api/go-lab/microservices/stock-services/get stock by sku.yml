@@ -1,0 +1,15 @@
+info:
+  name: get stock by sku
+  type: http
+
+http:
+  method: GET
+  url: http://localhost:8082/api/v1/stocks/NIKE-GX2-AG-42
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

@@ -1,14 +1,22 @@
 info:
-  name: Get Product
+  name: reserve
   type: http
   seq: 1
 
 http:
-  method: GET
-  url: http://localhost:8081/api/v1/products/NIKE-GX2-AG-42
+  method: POST
+  url: http://localhost:8082/api/v1/stocks/reserve
   headers:
     - name: Content-Type
       value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "order_id": "ord-001",
+        "sku": "NIKE-GX2-AG-42",
+        "qty": 5
+      }
   auth: inherit
 
 settings:

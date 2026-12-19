@@ -1,0 +1,26 @@
+info:
+  name: set qty stock
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: http://localhost:8082/api/v1/stocks/sync
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "sku": "NIKE-GX2-AG-42",
+        "qty": 5
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

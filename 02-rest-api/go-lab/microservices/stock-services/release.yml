@@ -1,14 +1,21 @@
 info:
-  name: Get Products
+  name: release
   type: http
   seq: 4
 
 http:
-  method: GET
-  url: http://localhost:8081/api/v1/products
+  method: POST
+  url: http://localhost:8082/api/v1/stocks/release
   headers:
     - name: Content-Type
       value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "order_id": "ord-001",
+        "sku": "NIKE-GX2-AG-42"
+      }
   auth: inherit
 
 settings:
