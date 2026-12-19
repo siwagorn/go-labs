@@ -2,8 +2,9 @@ package events
 
 import "time"
 
-// Subject names สำหรับ NATS JetStream
 const (
+	StreamName = "FLASH_SALE"
+
 	SubjectOrderCreated      = "order.created"
 	SubjectOrderCancelled    = "order.cancelled"
 	SubjectStockReserved     = "stock.reserved"
@@ -46,5 +47,13 @@ type StockInsufficientEvent struct {
 	OrderID   string    `json:"order_id"`
 	SKU       string    `json:"sku"`
 	Reason    string    `json:"reason"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+type StockReleasedEvent struct {
+	EventID   string    `json:"event_id"`
+	RequestID string    `json:"request_id"`
+	OrderID   string    `json:"order_id"`
+	SKU       string    `json:"sku"`
 	CreatedAt time.Time `json:"created_at"`
 }

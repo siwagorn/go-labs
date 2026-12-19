@@ -2,27 +2,31 @@ package order
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"strings"
 	"time"
 
+	"flash-sales-system-microservices/pkg/events"
+
 	"github.com/google/uuid"
+	"github.com/nats-io/nats.go/jetstream"
 )
 
 var (
-	ErrInvalidInput    = errors.New("invalid input")
-	ErrInvalidState    = errors.New("order cannot be cancelled in current status")
+	ErrInvalidInput = errors.New("invalid input")
+	ErrInvalidState = errors.New("order cannot be cancelled in current status")
 )
 
 type Service struct {
 	repo Repository
+	js   jetstream.JetStream
 }
 
-func NewService(repo Repository) *Service {
-	return &Service{repo: repo}
+func NewService(repo Repository, js jetstream.JetStream) *Service {
+	return &Service{repo: repo, js: js}
 }
 
-// Create สร้างออเดอร์สถานะ PENDING_STOCK พร้อมคืน flag alreadyExisted หากส่ง idempotencyKey ซ้ำ
 func (s *Service) Create(ctx context.Context, idempotencyKey string, req CreateOrderRequest) (*Order, bool, error) {
 	key := strings.TrimSpace(idempotencyKey)
 	req.UserID = strings.TrimSpace(req.UserID)
@@ -56,6 +60,21 @@ func (s *Service) Create(ctx context.Context, idempotencyKey string, req CreateO
 		return nil, false, err
 	}
 
+	// Publish order.created เฉพาะตอนสร้างใหม่สำเร็จ
+	if s.js != nil {
+		if err := s.publish(ctx, events.SubjectOrderCreated, events.OrderCreatedEvent{
+			EventID:   uuid.NewString(),
+			RequestID: key,
+			OrderID:   o.ID,
+			UserID:    o.UserID,
+			SKU:       o.SKU,
+			Qty:       o.Qty,
+			CreatedAt: now,
+		}); err != nil {
+			return nil, false, err
+		}
+	}
+
 	return o, false, nil
 }
 
@@ -74,5 +93,39 @@ func (s *Service) Cancel(ctx context.Context, id string) (*Order, error) {
 	if o.Status != StatusPendingStock && o.Status != StatusReserved {
 		return nil, ErrInvalidState
 	}
-	return s.repo.UpdateStatus(ctx, o.ID, StatusCancelled)
+
+	updated, err := s.repo.UpdateStatus(ctx, o.ID, StatusCancelled)
+	if err != nil {
+		return nil, err
+	}
+
+	// Publish order.cancelled เพื่อคืนสต็อก (Compensating Transaction)
+	if s.js != nil {
+		if err := s.publish(ctx, events.SubjectOrderCancelled, events.OrderCancelledEvent{
+			EventID:   uuid.NewString(),
+			RequestID: updated.IdempotencyKey,
+			OrderID:   updated.ID,
+			SKU:       updated.SKU,
+			Qty:       updated.Qty,
+			Reason:    "cancelled by user",
+			CreatedAt: time.Now().UTC(),
+		}); err != nil {
+			return nil, err
+		}
+	}
+
+	return updated, nil
+}
+
+func (s *Service) UpdateStatus(ctx context.Context, id, status string) (*Order, error) {
+	return s.repo.UpdateStatus(ctx, id, status)
+}
+
+func (s *Service) publish(ctx context.Context, subject string, payload any) error {
+	data, err := json.Marshal(payload)
+	if err != nil {
+		return err
+	}
+	_, err = s.js.Publish(ctx, subject, data)
+	return err
 }

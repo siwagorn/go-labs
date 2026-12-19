@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"flash-sales-system-microservices/pkg/logger"
+	"flash-sales-system-microservices/pkg/natsutil"
 	"flash-sales-system-microservices/services/order-service/internal/order"
 
 	"github.com/gofiber/fiber/v3"
@@ -30,11 +31,16 @@ func main() {
 		port := getenv("POSTGRES_PORT", "5432")
 		dsn = fmt.Sprintf("postgres://%s:%s@localhost:%s/%s?sslmode=disable", user, pass, port, db)
 	}
+	natsURL := os.Getenv("NATS_URL")
+	if natsURL == "" {
+		natsURL = fmt.Sprintf("nats://localhost:%s", getenv("NATS_PORT", "4222"))
+	}
 	httpPort := getenv("ORDER_PORT", "8083")
 
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
+	// 1. PostgreSQL
 	pool, err := pgxpool.New(ctx, dsn)
 	if err != nil {
 		log.Error("postgres pool failed", "err", err)
@@ -47,13 +53,34 @@ func main() {
 		os.Exit(1)
 	}
 
+	// 2. NATS JetStream
+	nc, js, err := natsutil.Connect(natsURL, "order-service")
+	if err != nil {
+		log.Error("nats connect failed", "err", err)
+		os.Exit(1)
+	}
+	defer nc.Close()
+
+	if err := natsutil.EnsureStream(ctx, js); err != nil {
+		log.Error("nats ensure stream failed", "err", err)
+		os.Exit(1)
+	}
+
 	repo := order.NewPostgresRepository(pool)
-	svc := order.NewService(repo)
+	svc := order.NewService(repo, js)
 	handler := order.NewHandler(svc)
+
+	// 3. Start NATS Consumer
+	consumer := order.NewConsumer(js, svc, log)
+	consumeCtx, err := consumer.Start(ctx)
+	if err != nil {
+		log.Error("start consumer failed", "err", err)
+		os.Exit(1)
+	}
+	defer consumeCtx.Stop()
 
 	app := fiber.New()
 	app.Use(recover.New())
-
 	app.Get("/healthz", func(c fiber.Ctx) error {
 		return c.JSON(fiber.Map{"status": "ok", "service": "order-service"})
 	})
@@ -66,6 +93,7 @@ func main() {
 		signal.Notify(sigCh, syscall.SIGINT, syscall.SIGTERM)
 		<-sigCh
 		log.Info("shutting down order-service")
+		consumeCtx.Stop()
 		_ = app.ShutdownWithTimeout(5 * time.Second)
 	}()
 

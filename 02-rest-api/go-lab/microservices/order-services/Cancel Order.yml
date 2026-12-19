@@ -5,7 +5,7 @@ info:
 
 http:
   method: POST
-  url: http://localhost:8083/api/v1/orders/c6968a3e-b1fa-4341-b655-003651214c05/cancel
+  url: http://localhost:8083/api/v1/orders/cab0b9bc-e930-44b7-9db5-e109c76b5ca4/cancel
   auth: inherit
 
 settings:
