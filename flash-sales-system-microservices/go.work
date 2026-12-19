@@ -4,4 +4,5 @@ use (
 	./pkg
 	./services/catalog-service
 	./services/stock-service
+	./services/order-service
 )

@@ -1,0 +1,16 @@
+info:
+  name: Cancel Order
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: http://localhost:8083/api/v1/orders/c6968a3e-b1fa-4341-b655-003651214c05/cancel
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

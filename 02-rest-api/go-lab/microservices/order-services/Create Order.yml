@@ -1,0 +1,30 @@
+info:
+  name: Create Order
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: http://localhost:8083/api/v1/orders
+  headers:
+    - name: Content-Type
+      value: application/json
+    - name: Idempotency-Key
+      value: req-key-001
+  body:
+    type: json
+    data: |-
+      {
+          "user_id": "user-123",
+          "sku": "NIKE-GX2-AG-42",
+          "qty": 1,
+          "unit_price": 4990
+        }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
